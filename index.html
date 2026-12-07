@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>APPBAR — Atelier de Barbearia &amp; Grooming</title>
+  <meta name="description" content="Protótipo interativo de barbearia editorial: agendamento semanal e mensal, login com Google, clube de assinaturas com combos e painel do barbeiro." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/shader-bg.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Custom Magnetic Pointer (Desktop only, auto-hidden on touch / reduced motion) -->
+  <div class="cursor-follower" id="cursorFollower" aria-hidden="true">
+    <span class="cursor-dot"></span>
+  </div>
+
+  <!-- WebGL Procedural Background Canvas -->
+  <div class="canvas-stage" id="canvasStage" aria-hidden="true">
+    <canvas id="shaderCanvas"></canvas>
+    <div class="canvas-vignette"></div>
+  </div>
+
+  <!-- Top Editorial Navigation -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#explorar" class="brand" data-nav="explorar" aria-label="APPBAR Início">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-text">
+          <strong>APPBAR</strong>
+          <small>ATELIER &amp; NAVALHA</small>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navegação principal">
+        <button type="button" class="nav-link is-active" data-nav="explorar">Explorar</button>
+        <button type="button" class="nav-link" data-nav="agenda">Agenda <span class="nav-pill">Sem/Mês</span></button>
+        <button type="button" class="nav-link" data-nav="assinaturas">Assinaturas</button>
+        <button type="button" class="nav-link" data-nav="produtos">Produtos</button>
+        <button type="button" class="nav-link" data-nav="barbeiro">Painel Barbeiro</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="role-quick-switch" id="roleQuickSwitch" title="Alternar rapidamente entre Cliente e Barbeiro para testar o protótipo">
+          <span class="status-dot"></span>
+          <span id="roleSwitchLabel">Modo Demo</span>
+        </button>
+
+        <div id="authHeaderSlot"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Application Shell -->
+  <main class="app-main" id="appMain">
+    <!-- VIEW 1: EXPLORAR (Hero + Barbeiros + Serviços) -->
+    <section class="view-section is-active" id="view-explorar" data-view="explorar" aria-labelledby="heroTitle">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow reveal-item" style="--delay: 0">
+              <span class="mono">EST. 2026 // SÃO PAULO</span>
+              <span class="divider-dot"></span>
+              <span>PRECISÃO &amp; RITUAL</span>
+            </div>
+
+            <h1 class="hero-title reveal-item" id="heroTitle" style="--delay: 1">
+              Corte sob medida,<br />
+              <em>ritual de navalha</em><br />
+              sem pressa.
+            </h1>
+
+            <p class="hero-subtitle reveal-item" style="--delay: 2">
+              Agende seu horário pela semana ou pelo mês com sua conta Google, assine combos exclusivos do clube ou gerencie serviços, preços e agenda no modo Barbeiro.
+            </p>
+
+            <div class="hero-cta-row reveal-item" style="--delay: 3">
+              <button type="button" class="btn btn-primary" data-magnetic data-nav="agenda">
+                <span>Agendar Horário</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="btn btn-ghost" data-magnetic data-nav="assinaturas">
+                <span>Clube de Assinaturas</span>
+              </button>
+            </div>
+
+            <dl class="hero-metrics reveal-item" style="--delay: 4" id="heroMetrics"></dl>
+          </div>
+
+          <aside class="hero-feature-card reveal-item" style="--delay: 2" id="heroBarberSpotlight" aria-label="Barbeiro em destaque">
+            <!-- Rendered by ui.js -->
+          </aside>
+        </div>
+
+        <!-- Barbers Showcase -->
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <span class="section-kicker mono">01 // EQUIPE &amp; PERFIS</span>
+              <h2>Mestres da Cadeiraria</h2>
+            </div>
+            <p class="section-desc">Conheça o perfil de cada barbeiro, especialidades e agenda aberta em tempo real.</p>
+          </div>
+          <div class="barbers-grid" id="barbersShowcaseGrid"></div>
+        </div>
+
+        <!-- Services Showcase -->
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <span class="section-kicker mono">02 // CARTA DE SERVIÇOS</span>
+              <h2>Serviços &amp; Valores</h2>
+            </div>
+            <div class="filter-pills" id="exploreServiceFilters" role="tablist" aria-label="Filtrar serviços por categoria">
+              <!-- Rendered by ui.js -->
+            </div>
+          </div>
+          <div class="services-grid" id="exploreServicesGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: AGENDA & CALENDÁRIO (Semana / Mês) -->
+    <section class="view-section" id="view-agenda" data-view="agenda" aria-labelledby="agendaHeading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker mono">03 // AGENDAMENTO EM TEMPO REAL</span>
+            <h2 id="agendaHeading">Agenda da Semana &amp; Mês</h2>
+          </div>
+          <p class="section-desc">Consulte a disponibilidade semanal ou mensal, escolha o barbeiro e confirme seu horário via Gmail.</p>
+        </div>
+
+        <div class="booking-layout" id="bookingWorkspace">
+          <!-- Rendered by ui.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ASSINATURAS (Combos de Serviços) -->
+    <section class="view-section" id="view-assinaturas" data-view="assinaturas" aria-labelledby="subsHeading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker mono">04 // CLUBE APPBAR</span>
+            <h2 id="subsHeading">Assinaturas &amp; Combos</h2>
+          </div>
+          <p class="section-desc">Planos mensais criados pelo barbeiro com combos de serviços integrados e economia real.</p>
+        </div>
+
+        <div class="subscriptions-grid" id="subscriptionsGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PRODUTOS (Compra ou Assinatura de Produto) -->
+    <section class="view-section" id="view-produtos" data-view="produtos" aria-labelledby="productsHeading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker mono">05 // APOTECÁRIO MASCULINO</span>
+            <h2 id="productsHeading">Produtos &amp; Reposição Recorrente</h2>
+          </div>
+          <p class="section-desc">Adquira avulso ou assine a entrega mensal do seu produto favorito pelo perfil Gmail.</p>
+        </div>
+
+        <div class="products-grid" id="productsGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PERFIL DO USUÁRIO (GMAIL) -->
+    <section class="view-section" id="view-perfil" data-view="perfil" aria-labelledby="profileHeading">
+      <div class="container">
+        <div id="userProfileWorkspace"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: PERFIL & PAINEL DO BARBEIRO -->
+    <section class="view-section" id="view-barbeiro" data-view="barbeiro" aria-labelledby="barberPanelHeading">
+      <div class="container">
+        <div id="barberPanelWorkspace"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong class="mono">APPBAR // ATELIER DE BARBEARIA</strong>
+        <p>Rua Bela Cintra, 1420 — Jardins, São Paulo · Ter–Sáb 09h às 20h</p>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="text-btn" id="resetDemoBtn">Restaurar dados iniciais</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom App Dock -->
+  <nav class="mobile-dock" aria-label="Navegação mobile">
+    <button type="button" class="dock-item is-active" data-nav="explorar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Início</span>
+    </button>
+    <button type="button" class="dock-item" data-nav="agenda">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Agenda</span>
+    </button>
+    <button type="button" class="dock-item" data-nav="assinaturas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Clube</span>
+    </button>
+    <button type="button" class="dock-item" data-nav="produtos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>Loja</span>
+    </button>
+    <button type="button" class="dock-item" data-nav="perfil" id="mobileProfileDockBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 20a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Perfil</span>
+    </button>
+  </nav>
+
+  <!-- Google Auth & Action Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="modalDialog">
+      <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Fechar janela">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback Region -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
